@@ -132,6 +132,23 @@ function translateTracklist(renderer: JsonObject): JsonObject | null {
   const source =
     findPreferredSource(preferredIndices) ??
     findPreferredSource(tracks.map((_track, index) => index));
+  const availableTracks = tracks.flatMap((track) => {
+    if (!isObject(track)) return [];
+    const fields = captionRequestFields(track.baseUrl);
+    return fields
+      ? [{ ...fields, translatable: track.isTranslatable !== false }]
+      : [];
+  });
+  if (availableTracks.length) {
+    console.info(
+      '[HU-diag] tracks ' +
+        JSON.stringify({
+          availableTracks,
+          selected: captionRequestFields(source?.baseUrl),
+          advertisedHungarian: advertised?.languageCode ?? null
+        })
+    );
+  }
   if (!source) return null;
 
   // Only copy caption metadata for the target language. In particular, an
@@ -192,6 +209,32 @@ function translateTracklist(renderer: JsonObject): JsonObject | null {
   }
 
   return result;
+}
+
+const comparisonVideo = 'GhzDGMpBBwA';
+
+export function captionRequestFields(value: unknown) {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value, 'https://www.youtube.com');
+    const params = url.searchParams;
+    if (
+      url.pathname !== '/api/timedtext' ||
+      params.get('v') !== comparisonVideo
+    )
+      return null;
+
+    return {
+      lang: params.get('lang'),
+      tlang: params.get('tlang'),
+      kind: params.get('kind'),
+      variant: params.get('variant'),
+      fmt: params.get('fmt'),
+      sq: params.get('sq')
+    };
+  } catch {
+    return null;
+  }
 }
 
 function translatePlayerResponse(response: JsonObject): JsonObject {
