@@ -7,11 +7,11 @@ function isObject(value: unknown): value is JsonObject {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function isHungarian(value: unknown) {
+function isHungarian(value: unknown): value is string {
   return typeof value === 'string' && /^hu(?:-|$)/i.test(value);
 }
 
-function translatedUrl(value: unknown): string | null {
+function translatedUrl(value: unknown, target: string): string | null {
   if (typeof value !== 'string' || !value) return null;
 
   try {
@@ -26,9 +26,20 @@ function translatedUrl(value: unknown): string | null {
     )
       return null;
 
-    // Keep the source language and all authorization parameters intact.
-    url.searchParams.set('tlang', 'hu');
-    return url.toString();
+    const targets = url.searchParams.getAll('tlang');
+    if (targets.length === 1 && targets[0] === target) return url.href;
+    if (url.searchParams.get('sparams')?.split(',').includes('tlang'))
+      return null;
+
+    // Updating URL.searchParams would serialize the entire signed query again.
+    const query = url.search
+      ? url.search
+          .slice(1)
+          .split('&')
+          .filter((part) => !new URLSearchParams(part).has('tlang'))
+      : [];
+    url.search = [...query, `tlang=${encodeURIComponent(target)}`].join('&');
+    return url.href;
   } catch {
     return null;
   }
@@ -56,6 +67,12 @@ function translateTracklist(renderer: JsonObject): JsonObject | null {
       ? defaultAudio.captionTrackIndices
       : [];
 
+  const languages = renderer.translationLanguages;
+  const advertised = Array.isArray(languages)
+    ? languages.find((lang) => isObject(lang) && isHungarian(lang.languageCode))
+    : undefined;
+  const target: string = advertised?.languageCode ?? 'hu';
+
   function findSource(indices: unknown[], preferManual: boolean) {
     for (const index of indices) {
       if (typeof index !== 'number' || !Number.isInteger(index)) continue;
@@ -81,7 +98,7 @@ function translateTracklist(renderer: JsonObject): JsonObject | null {
       )
         continue;
 
-      const baseUrl = translatedUrl(track.baseUrl);
+      const baseUrl = translatedUrl(track.baseUrl, target);
       if (baseUrl) return { track, index, baseUrl };
     }
     return null;
@@ -108,8 +125,8 @@ function translateTracklist(renderer: JsonObject): JsonObject | null {
       {
         baseUrl: source.baseUrl,
         name,
-        vssId: '.hu',
-        languageCode: 'hu',
+        vssId: `.${target}`,
+        languageCode: target,
         isTranslatable: true,
         trackName: HUNGARIAN_LABEL
       }
@@ -133,15 +150,22 @@ function translateTracklist(renderer: JsonObject): JsonObject | null {
     );
   }
 
-  // Some clients expose the native Auto-translate menu as well as captionTracks.
-  const languages = renderer.translationLanguages;
-  if (
-    Array.isArray(languages) &&
-    !languages.some((lang) => isObject(lang) && isHungarian(lang.languageCode))
-  ) {
+  // Match the native menu's language-name representation.
+  if (Array.isArray(languages) && !advertised) {
+    const usesRuns = languages.some(
+      (lang) =>
+        isObject(lang) &&
+        isObject(lang.languageName) &&
+        Array.isArray(lang.languageName.runs)
+    );
     result.translationLanguages = [
       ...languages,
-      { languageCode: 'hu', languageName: { simpleText: 'Magyar' } }
+      {
+        languageCode: target,
+        languageName: usesRuns
+          ? { runs: [{ text: 'Magyar' }] }
+          : { simpleText: 'Magyar' }
+      }
     ];
   }
 

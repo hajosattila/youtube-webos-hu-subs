@@ -159,6 +159,42 @@ test('adds hu to an existing native translation list, preserving other entries',
   assert.equal(languages.length, 1);
 });
 
+test('preserves the original encoding when adding the translation target', () => {
+  const baseUrl = SOURCE_URL + '&name=English%20CC~&extra=%2f';
+  const input = response({ captionTracks: [sourceTrack({ baseUrl })] });
+  const result = tracklist(addHungarianSubtitles(input));
+  assert.equal(result.captionTracks[1].baseUrl, baseUrl + '&tlang=hu');
+});
+
+test('preserves a signed target and skips a source signed for another target', () => {
+  const signedUrl = SOURCE_URL + '&sparams=v%2Ctlang&tlang=hu';
+  const input = response({
+    captionTracks: [sourceTrack({ baseUrl: signedUrl })]
+  });
+  const result = tracklist(addHungarianSubtitles(input));
+  assert.equal(result.captionTracks[1].baseUrl, signedUrl);
+
+  const otherSource = response({
+    captionTracks: [
+      sourceTrack({ baseUrl: signedUrl.replace('tlang=hu', 'tlang=fr') })
+    ]
+  });
+  assert.equal(addHungarianSubtitles(otherSource), otherSource);
+});
+
+test('uses the same language-name representation as the native menu', () => {
+  const languages = [
+    { languageCode: 'de', languageName: { runs: [{ text: 'Deutsch' }] } }
+  ];
+  const result = tracklist(
+    addHungarianSubtitles(response({ translationLanguages: languages }))
+  );
+  assert.deepEqual(result.translationLanguages[1], {
+    languageCode: 'hu',
+    languageName: { runs: [{ text: 'Magyar' }] }
+  });
+});
+
 test('does not duplicate an existing Hungarian translation language', () => {
   const languages = [
     { languageCode: 'hu-HU', languageName: { simpleText: 'Magyar' } }
@@ -167,7 +203,9 @@ test('does not duplicate an existing Hungarian translation language', () => {
     addHungarianSubtitles(response({ translationLanguages: languages }))
   );
   assert.equal(result.translationLanguages, languages);
-  assert.equal(result.captionTracks.length, 2);
+  const translated = result.captionTracks[1];
+  assert.equal(translated.languageCode, 'hu-HU');
+  assert.equal(new URL(translated.baseUrl).searchParams.get('tlang'), 'hu-HU');
 });
 
 test('handles TV responses without translationLanguages or audioTracks', () => {
