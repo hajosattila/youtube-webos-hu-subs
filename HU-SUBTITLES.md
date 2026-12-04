@@ -21,6 +21,8 @@ A [fork első magyar változata](https://github.com/hajosattila/youtube-webos-hu
 
 A `GhzDGMpBBwA` videón a fő feliratlistában válaszd a **Magyar (automatikus fordítás)** sávot. A próba akkor sikeres, ha a beszédhez időzítve megjelenik a magyar szöveg. A tesztcsomagban a magyar fordítás egyetlen forrása a YouTube.
 
+HTTP 429 esetén ez a tesztbuild 1,5 másodperc múlva egyszer megismétli ugyanazt a magyar YouTube-kérést. Hosszabb `Retry-After` esetén a kivárást a YouTube lejátszójára bízza. A módszer a [Kodi YouTube-bővítmény feliratkezelését](https://github.com/anxdpanic/plugin.video.youtube/blob/9267e1a3dda7b3e1334d4236994f4a07dccc41ad/plugin.video.youtube/resources/lib/youtube/service.py#L142) követi.
+
 ## Fejlesztés és ellenőrzés
 
 Használd a package.json által előírt Node.js és pnpm verziót.

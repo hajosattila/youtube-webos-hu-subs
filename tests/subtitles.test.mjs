@@ -5,6 +5,8 @@ import {
   createCaptionParser
 } from '../src/subtitle-tracks.ts';
 
+import { installCaptionRetry } from '../src/subtitle-retry.ts';
+
 const SOURCE_URL =
   'https://www.youtube.com/api/timedtext?v=test-video&lang=en&kind=asr&fmt=json3&expire=123&signature=test%2Bsignature%2F%3D&pot=test%2Btoken';
 
@@ -400,4 +402,55 @@ test('returns the original response on a processing failure without leaking URLs
   assert.equal(calls[0].arguments.length, 1);
   assert.doesNotMatch(calls[0].arguments[0], /signature|token|https:/);
   assert.equal(tracklist(input).captionTracks.length, 1);
+});
+
+test('retries only Hungarian 429 captions once and honors a longer Retry-After', async () => {
+  const cases = [
+    { target: 'hu', status: 429, nextStatus: 200, expected: 200, count: 2 },
+    { target: 'hu', status: 429, nextStatus: 429, expected: 429, count: 2 },
+    {
+      target: 'hu',
+      status: 429,
+      nextStatus: 200,
+      retryAfter: '60',
+      expected: 429,
+      count: 1
+    },
+    { target: 'hu', status: 200, nextStatus: 200, expected: 200, count: 1 },
+    { target: 'de', status: 429, nextStatus: 200, expected: 429, count: 1 }
+  ];
+  await Promise.all(
+    cases.map(
+      async ({ target, status, nextStatus, retryAfter, expected, count }) => {
+        const url = SOURCE_URL + '&tlang=' + target;
+        const calls = [];
+        const transport = {
+          XMLHttpRequest: class {
+            open() {}
+            abort() {}
+            setRequestHeader() {}
+          },
+          async fetch(resource, init) {
+            calls.push([resource, init]);
+            const code = calls.length === 1 ? status : nextStatus;
+            return new Response(code === 200 ? '{"events":[]}' : '', {
+              status: code,
+              headers: retryAfter ? { 'Retry-After': retryAfter } : undefined
+            });
+          }
+        };
+        installCaptionRetry(transport);
+        const response = await transport.fetch(url, { credentials: 'include' });
+        assert.equal(response.status, expected);
+        assert.equal(calls.length, count);
+        assert.ok(
+          calls.every(
+            ([resource, init]) =>
+              resource === url && init.credentials === 'include'
+          )
+        );
+        if (count === 2) assert.equal(calls[1][1].cache, 'reload');
+      }
+    )
+  );
 });
