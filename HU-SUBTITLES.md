@@ -17,7 +17,7 @@ elérhetősége a kiválasztott hangsáv feliratlistájától is függ.
 
 ## Magyar fordítás
 
-A [fork első magyar változata](https://github.com/hajosattila/youtube-webos-hu-subs/commit/5d6cd0dbd545df7c97c63f6ff0f6ef96159847f7) alapján a kliens az alapértelmezett hangsáv feliratlistájában keres először kézi, majd automatikusan készített feliratot. Ha ott nincs használható sáv, a többi elérhető sávot vizsgálja meg. A fordításhoz a kliens a YouTube által felsorolt magyar nyelvkódot használja, ennek hiányában a `hu` kódot. A feliratcím többi paraméterének eredeti kódolása megmarad. A lekérést és a válasz megjelenítését a YouTube lejátszója végzi.
+A [fork első magyar változata](https://github.com/hajosattila/youtube-webos-hu-subs/commit/5d6cd0dbd545df7c97c63f6ff0f6ef96159847f7) alapján a kliens az alapértelmezett hangsáv feliratlistájában keres először kézi, majd automatikusan készített feliratot. Ha elsőként `unified` sávot talál, ugyanabban a listában előnyben részesít egy külön felkínált, azonos nyelvű feliratsávot. Ha ott nincs használható sáv, a többi elérhető sávot vizsgálja meg. A fordításhoz a kliens a YouTube által felsorolt magyar nyelvkódot használja, ennek hiányában a `hu` kódot. A feliratcím többi paraméterének eredeti kódolása megmarad. A lekérést és a válasz megjelenítését a YouTube lejátszója végzi.
 
 A `GhzDGMpBBwA` videón a fő feliratlistában válaszd a **Magyar (automatikus fordítás)** sávot. A próba akkor sikeres, ha a beszédhez időzítve megjelenik a magyar szöveg. A tesztcsomagban a magyar fordítás egyetlen forrása a YouTube.
 

@@ -145,6 +145,40 @@ test('prefers manual captions over ASR within the same audio menu', () => {
   assert.equal(new URL(translated.baseUrl).searchParams.get('name'), 'manual');
 });
 
+test('prefers a separate English track over the unified English transcript', () => {
+  const ordinary = SOURCE_URL + '&name=ordinary';
+  const input = response({
+    captionTracks: [
+      sourceTrack({ baseUrl: SOURCE_URL + '&variant=unified' }),
+      sourceTrack({
+        languageCode: 'es',
+        baseUrl:
+          SOURCE_URL.replace('lang=en', 'lang=es') + '&variant=timing-optimized'
+      }),
+      sourceTrack({ baseUrl: ordinary })
+    ],
+    audioTracks: [{ captionTrackIndices: [0, 1, 2] }]
+  });
+  const result = tracklist(addHungarianSubtitles(input));
+  assert.equal(result.captionTracks[3].baseUrl, ordinary + '&tlang=hu');
+});
+
+test('keeps the unified source when no alternate is advertised for that language', () => {
+  const unified = SOURCE_URL + '&variant=unified';
+  const input = response({
+    captionTracks: [
+      sourceTrack({ baseUrl: unified }),
+      sourceTrack({
+        languageCode: 'es',
+        baseUrl: SOURCE_URL.replace('lang=en', 'lang=es')
+      })
+    ],
+    audioTracks: [{ captionTrackIndices: [0, 1] }]
+  });
+  const result = tracklist(addHungarianSubtitles(input));
+  assert.equal(result.captionTracks[2].baseUrl, unified + '&tlang=hu');
+});
+
 test('adds hu to an existing native translation list, preserving other entries', () => {
   const languages = [
     { languageCode: 'de', languageName: { simpleText: 'Deutsch' } }

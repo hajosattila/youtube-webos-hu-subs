@@ -73,7 +73,11 @@ function translateTracklist(renderer: JsonObject): JsonObject | null {
     : undefined;
   const target: string = advertised?.languageCode ?? 'hu';
 
-  function findSource(indices: unknown[], preferManual: boolean) {
+  function findSource(
+    indices: unknown[],
+    preferManual: boolean,
+    alternateLanguage?: string
+  ) {
     for (const index of indices) {
       if (typeof index !== 'number' || !Number.isInteger(index)) continue;
       const track = tracks[index];
@@ -81,6 +85,7 @@ function translateTracklist(renderer: JsonObject): JsonObject | null {
         !isObject(track) ||
         typeof track.languageCode !== 'string' ||
         !track.languageCode ||
+        (alternateLanguage && track.languageCode !== alternateLanguage) ||
         track.isTranslatable === false ||
         (preferManual && track.kind === 'asr')
       )
@@ -99,17 +104,34 @@ function translateTracklist(renderer: JsonObject): JsonObject | null {
         continue;
 
       const baseUrl = translatedUrl(track.baseUrl, target);
-      if (baseUrl) return { track, index, baseUrl };
+      if (!baseUrl) continue;
+      const variant = new URL(baseUrl).searchParams.get('variant');
+      if (
+        alternateLanguage &&
+        (variant === 'unified' || variant === 'timing-optimized')
+      )
+        continue;
+      return { track, index, baseUrl, variant, language: track.languageCode };
     }
     return null;
   }
 
-  const indices = tracks.map((_track, index) => index);
+  function findPreferredSource(indices: unknown[]) {
+    const source = findSource(indices, true) ?? findSource(indices, false);
+    if (!source || source.variant !== 'unified') return source;
+
+    // Prefer a separate track the player advertised in the same language.
+    // Keep the advertised variant when it is the only eligible source.
+    return (
+      findSource(indices, true, source.language) ??
+      findSource(indices, false, source.language) ??
+      source
+    );
+  }
+
   const source =
-    findSource(preferredIndices, true) ??
-    findSource(preferredIndices, false) ??
-    findSource(indices, true) ??
-    findSource(indices, false);
+    findPreferredSource(preferredIndices) ??
+    findPreferredSource(tracks.map((_track, index) => index));
   if (!source) return null;
 
   // Only copy caption metadata for the target language. In particular, an
