@@ -1,46 +1,42 @@
+<!-- AI workflow template: 1.1.0 -->
+
 # Repository instructions
 
 ## Session Initialization
 
-- At the start of each new development session, read PROJECT_STATE.md to establish the current project context.
-- Verify the active Git branch and working tree status before making changes.
-- Use the repository as the source of truth.
-- Do not assume access to previous conversation history.
-- Follow the established Git workflow and branch-specific rules.
-- If documentation conflicts with the current implementation, report the discrepancy instead of silently resolving it.
+- Read PROJECT_STATE.md at session start; use the repository as the source of truth, not assumed conversation history.
+- Verify the active Git branch and working tree before changes; follow branch-specific rules.
+- Report discrepancies between documentation and implementation instead of silently resolving them.
 
 ## Execution Efficiency
 
-- Inspect only files relevant to the current task.
-- Avoid unnecessary repository-wide analysis.
-- Keep changes minimal and strictly within the requested scope.
-- Avoid redundant tool calls and repeated file reads.
-- Run targeted validation appropriate to the change.
-- Do not skip necessary validation solely to reduce token usage.
-- Keep progress updates and final summaries concise.
-- Recommend a higher reasoning effort when complex debugging or architectural changes justify it.
-- Reuse existing components and established patterns.
-- Avoid unsolicited refactoring, dependencies, and feature additions.
+- Inspect only relevant files; avoid redundant reads, tool calls, and repository-wide analysis.
+- Keep changes minimal and scoped; reuse existing patterns. Avoid unsolicited refactors, dependencies, and features.
+- Run targeted validation; never skip required checks to save tokens. Keep updates concise.
+
+## Model and Reasoning Recommendations
+
+- Assess complexity before implementation. Recommend a lighter model or lower reasoning for routine tasks, or escalation for complex work; briefly justify recommendations when useful.
+- Pause and report blockers after repeated failures instead of making speculative changes.
+- Never claim unconfirmed model switches or invent token, quota, or context statistics.
+
+## Session Lifecycle and Completion
+
+- Continue related work; flag stale or conflicting context. Recommend a fresh session for unrelated objectives or unreliable context, not length alone.
+- End each implementation task with a concise status, changed files, validation, limitations, and next-step model/reasoning recommendation if useful.
+- Include one session recommendation: CONTINUE (related work remains), NEW SESSION (fresh context needed), or CLOSE (objective complete).
+- Preserve necessary handoff state. Session closure never authorizes release.
 
 ## Documentation Maintenance
 
-- Update PROJECT_STATE.md when significant project decisions, milestones, or unresolved issues change.
-- Update AGENTS.md only when permanent development rules change.
-- Keep both files concise, accurate, and free of redundant or obsolete information.
-- Do not turn PROJECT_STATE.md into a chronological development log.
-- Do not include credentials, tokens, secrets, or sensitive personal information.
-- Preserve relevant project context when preparing a session handoff.
+- Update PROJECT_STATE.md for significant decisions, milestones, unresolved issues, and handoffs; change AGENTS.md only for permanent rules.
+- Keep both concise and current. Remove obsolete or duplicate material; never store secrets, sensitive personal information, or a chronological log.
 
 ## Cross-AI Compatibility
 
-- Use AGENTS.md and PROJECT_STATE.md as the canonical project documentation across all AI development tools.
-- Keep project documentation independent of any specific AI model, provider, or development environment.
-- Do not create or maintain separate AI-specific project memory or instruction files within the repository without explicit user approval.
-- If an AI-specific instruction file is required, prefer a minimal reference to the canonical documentation instead of duplicating its contents.
-- Do not automatically delete, overwrite, or modify existing AI-specific configuration or instruction files.
-- Do not introduce provider-specific dependencies into the canonical project documentation.
-- Report any conflicting AI-specific instructions before proceeding.
-- Preserve compatibility with AI development environments that require manual initialization.
+- AGENTS.md and PROJECT_STATE.md are canonical and provider-independent; support manual initialization.
+- Do not create or maintain separate AI-specific memory or instruction files without explicit approval; if required, use a minimal reference without duplicating content.
+- Preserve existing AI-specific files and report conflicting instructions; avoid provider-specific documentation dependencies.
 
 ## Testing and Release Workflow
 
